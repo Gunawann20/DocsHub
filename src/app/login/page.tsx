@@ -1,6 +1,5 @@
-'use client';
-
-import { Box, Container, Paper } from '@mui/material';
+import { Suspense } from 'react';
+import { Box, Container, Paper, CircularProgress } from '@mui/material';
 import BrandingPanel from '@/components/login/BrandingPanel';
 import LoginForm from '@/components/login/LoginForm';
 
@@ -64,8 +63,23 @@ export default function LoginPage() {
           {/* Branding Panel (Left) */}
           <BrandingPanel />
 
-          {/* Login Form (Right) */}
-          <LoginForm />
+          {/* Login Form (Right) — wrapped in Suspense for useSearchParams */}
+          <Suspense
+            fallback={
+              <Box
+                sx={{
+                  width: { xs: '100%', md: '50%' },
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <CircularProgress size={32} sx={{ color: '#004ac6' }} />
+              </Box>
+            }
+          >
+            <LoginForm />
+          </Suspense>
         </Paper>
       </Container>
     </Box>

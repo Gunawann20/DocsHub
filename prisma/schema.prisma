@@ -1,7 +1,3 @@
-// =============================================================================
-// Documentation Platform — Prisma Schema
-// =============================================================================
-
 generator client {
   provider = "prisma-client-js"
   output   = "../node_modules/.prisma/client"
@@ -10,10 +6,6 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
-
-// =============================================================================
-// Enums
-// =============================================================================
 
 enum UserRole {
   admin
@@ -41,7 +33,6 @@ enum PageStatus {
   archived
 }
 
-// [NEW] Aksi yang bisa dilakukan user
 enum ActivityAction {
   created
   updated
@@ -54,7 +45,6 @@ enum ActivityAction {
   member_role_changed
 }
 
-// [NEW] Entitas yang jadi target aksi
 enum ActivityTarget {
   project
   version
@@ -65,9 +55,6 @@ enum ActivityTarget {
   member
 }
 
-// =============================================================================
-// User & Auth
-// =============================================================================
 
 model User {
   id        String    @id @default(cuid())
@@ -82,12 +69,9 @@ model User {
   pages          DocPage[]
   projectMembers DocProjectMember[]
   pageVersions   DocPageVersion[]
-  activityLogs   ActivityLog[]      // [NEW]
+  activityLogs   ActivityLog[]
 }
 
-// =============================================================================
-// Project
-// =============================================================================
 
 model DocProject {
   id          String    @id @default(cuid())
@@ -102,7 +86,7 @@ model DocProject {
   versions     DocVersion[]
   members      DocProjectMember[]
   tags         DocTag[]
-  activityLogs ActivityLog[]      // [NEW]
+  activityLogs ActivityLog[]
 }
 
 model DocProjectMember {
@@ -116,10 +100,6 @@ model DocProjectMember {
 
   @@id([projectId, userId])
 }
-
-// =============================================================================
-// Version
-// =============================================================================
 
 model DocVersion {
   id          String    @id @default(cuid())
@@ -139,10 +119,6 @@ model DocVersion {
   @@unique([projectId, version])
   @@index([projectId, createdAt(sort: Desc)])
 }
-
-// =============================================================================
-// Section
-// =============================================================================
 
 model DocSection {
   id          String    @id @default(cuid())
@@ -167,20 +143,18 @@ model DocSection {
   @@index([parentId])
 }
 
-// =============================================================================
-// Page
-// =============================================================================
-
 model DocPage {
   id        String     @id @default(cuid())
   projectId String
   authorId  String
+  sectionId String?
   status    PageStatus @default(draft)
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   deletedAt DateTime?
 
   author       User             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  section      DocSection?      @relation(fields: [sectionId], references: [id], onDelete: SetNull)
   pageVersions DocPageVersion[]
   tags         DocPageTag[]
   changelogs   DocChangelog[]
@@ -188,6 +162,7 @@ model DocPage {
 
   @@index([projectId])
   @@index([authorId])
+  @@index([sectionId])
 }
 
 model DocPageVersion {
@@ -225,10 +200,6 @@ model DocPageVersion {
   @@index([parentId])
 }
 
-// =============================================================================
-// Tag
-// =============================================================================
-
 model DocTag {
   id        String @id @default(cuid())
   projectId String
@@ -252,10 +223,6 @@ model DocPageTag {
   @@id([pageId, tagId])
 }
 
-// =============================================================================
-// Search Index
-// =============================================================================
-
 model DocSearchIndex {
   id            String   @id @default(cuid())
   pageId        String
@@ -273,10 +240,6 @@ model DocSearchIndex {
   @@index([versionId])
 }
 
-// =============================================================================
-// Changelog
-// =============================================================================
-
 model DocChangelog {
   id          String     @id @default(cuid())
   versionId   String
@@ -293,10 +256,6 @@ model DocChangelog {
   @@index([pageId])
 }
 
-// =============================================================================
-// Activity Log  [NEW]
-// =============================================================================
-
 model ActivityLog {
   id         String         @id @default(cuid())
   actorId    String
@@ -304,8 +263,8 @@ model ActivityLog {
   action     ActivityAction
   target     ActivityTarget
   targetId   String
-  targetName String?        // snapshot nama target saat aksi terjadi
-  diff       Json?          // { before: {...}, after: {...} }
+  targetName String?
+  diff       Json?
   ipAddress  String?
   userAgent  String?
   createdAt  DateTime       @default(now())

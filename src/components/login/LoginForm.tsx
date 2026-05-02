@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { signIn } from 'next-auth/react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Box,
   Typography,
@@ -13,11 +15,89 @@ import {
   Link,
   Divider,
   Stack,
+  Alert,
+  CircularProgress,
 } from '@mui/material';
 import SocialButtons from './SocialButtons';
+import { loginSchema, type LoginInput } from '@/schemas/auth.schema';
+import { useNotification } from '@/context/NotificationContext';
+
+type FieldErrors = Partial<Record<keyof LoginInput, string>>;
 
 export default function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   const [showPassword, setShowPassword] = useState(false);
+  const [values, setValues] = useState<LoginInput>({ email: '', password: '' });
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [serverError, setServerError] = useState<string | null>(
+    searchParams.get('error') ? 'Email atau password salah.' : null,
+  );
+  const [isLoading, setIsLoading] = useState(false);
+
+  const { showNotification } = useNotification();
+
+  // ── Real-time field validation (on blur) ───────────────────────────────────
+  const handleBlur = (field: keyof LoginInput) => {
+    const result = loginSchema.shape[field].safeParse(values[field]);
+    setFieldErrors((prev) => ({
+      ...prev,
+      [field]: result.success ? undefined : result.error.issues[0].message,
+    }));
+  };
+
+  const handleChange = (field: keyof LoginInput, value: string) => {
+    setValues((prev) => ({ ...prev, [field]: value }));
+    // Clear error as user types (after it was shown)
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
+  };
+
+  // ── Form submit ────────────────────────────────────────────────────────────
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setServerError(null);
+
+    // Client-side full schema validation before hitting the server
+    const result = loginSchema.safeParse(values);
+    if (!result.success) {
+      const errors = result.error.flatten().fieldErrors;
+      setFieldErrors({
+        email: errors.email?.[0],
+        password: errors.password?.[0],
+      });
+      showNotification('Harap periksa kembali input Anda.', 'warning');
+      return; // Stop — don't call signIn with invalid data
+    }
+
+    setIsLoading(true);
+    try {
+      const res = await signIn('credentials', {
+        email: result.data.email,
+        password: result.data.password,
+        redirect: false,
+      });
+
+      if (res?.error) {
+        const errorMsg = 'Email atau password salah. Silakan coba lagi.';
+        setServerError(errorMsg);
+        showNotification(errorMsg, 'error');
+        return;
+      }
+
+      showNotification('Login berhasil! Mengalihkan...', 'success');
+      router.push('/admin');
+      router.refresh();
+    } catch {
+      const errorMsg = 'Terjadi kesalahan sistem. Silakan coba lagi nanti.';
+      setServerError(errorMsg);
+      showNotification(errorMsg, 'error');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <Box
@@ -40,27 +120,23 @@ export default function LoginForm() {
       <Box component="header" sx={{ mb: 5 }}>
         <Typography
           variant="h1"
-          sx={{
-            fontSize: '24px',
-            fontWeight: 600,
-            color: '#191b23',
-            mb: 1,
-          }}
+          sx={{ fontSize: '24px', fontWeight: 600, color: '#191b23', mb: 1 }}
         >
           Sign in to DocsHub
         </Typography>
-        <Typography
-          variant="body2"
-          sx={{
-            color: '#434655',
-            fontSize: '14px',
-          }}
-        >
+        <Typography variant="body2" sx={{ color: '#434655', fontSize: '14px' }}>
           Welcome back! Please enter your details.
         </Typography>
       </Box>
 
-      <Stack component="form" spacing={3}>
+      <Stack component="form" spacing={3} onSubmit={handleSubmit} noValidate>
+        {/* Server Error Alert */}
+        {serverError && (
+          <Alert severity="error" sx={{ borderRadius: '8px', fontSize: '13px' }}>
+            {serverError}
+          </Alert>
+        )}
+
         {/* Email Field */}
         <Box>
           <Typography
@@ -76,9 +152,18 @@ export default function LoginForm() {
             Email Address
           </Typography>
           <TextField
+            id="email"
+            name="email"
+            type="email"
             fullWidth
             placeholder="name@company.com"
             variant="outlined"
+            value={values.email}
+            onChange={(e) => handleChange('email', e.target.value)}
+            onBlur={() => handleBlur('email')}
+            disabled={isLoading}
+            error={!!fieldErrors.email}
+            helperText={fieldErrors.email}
             slotProps={{
               input: {
                 startAdornment: (
@@ -86,7 +171,7 @@ export default function LoginForm() {
                     <Box
                       component="span"
                       className="material-symbols-outlined"
-                      sx={{ color: '#737686', fontSize: 20 }}
+                      sx={{ color: fieldErrors.email ? '#d32f2f' : '#737686', fontSize: 20 }}
                     >
                       mail
                     </Box>
@@ -95,9 +180,9 @@ export default function LoginForm() {
                 sx: {
                   bgcolor: '#f3f3fe',
                   borderRadius: '8px',
-                  '& fieldset': { borderColor: '#c3c6d7' },
-                  '&:hover fieldset': { borderColor: '#737686' },
-                  '&.Mui-focused fieldset': { borderColor: '#004ac6' },
+                  '& fieldset': { borderColor: fieldErrors.email ? '#d32f2f' : '#c3c6d7' },
+                  '&:hover fieldset': { borderColor: fieldErrors.email ? '#d32f2f' : '#737686' },
+                  '&.Mui-focused fieldset': { borderColor: fieldErrors.email ? '#d32f2f' : '#004ac6' },
                 },
               },
             }}
@@ -119,10 +204,18 @@ export default function LoginForm() {
             Password
           </Typography>
           <TextField
+            id="password"
+            name="password"
             fullWidth
             type={showPassword ? 'text' : 'password'}
             placeholder="••••••••"
             variant="outlined"
+            value={values.password}
+            onChange={(e) => handleChange('password', e.target.value)}
+            onBlur={() => handleBlur('password')}
+            disabled={isLoading}
+            error={!!fieldErrors.password}
+            helperText={fieldErrors.password}
             slotProps={{
               input: {
                 startAdornment: (
@@ -130,7 +223,7 @@ export default function LoginForm() {
                     <Box
                       component="span"
                       className="material-symbols-outlined"
-                      sx={{ color: '#737686', fontSize: 20 }}
+                      sx={{ color: fieldErrors.password ? '#d32f2f' : '#737686', fontSize: 20 }}
                     >
                       lock
                     </Box>
@@ -138,7 +231,12 @@ export default function LoginForm() {
                 ),
                 endAdornment: (
                   <InputAdornment position="end">
-                    <IconButton onClick={() => setShowPassword(!showPassword)} edge="end">
+                    <IconButton
+                      onClick={() => setShowPassword(!showPassword)}
+                      edge="end"
+                      disabled={isLoading}
+                      aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                    >
                       <Box
                         component="span"
                         className="material-symbols-outlined"
@@ -152,9 +250,9 @@ export default function LoginForm() {
                 sx: {
                   bgcolor: '#f3f3fe',
                   borderRadius: '8px',
-                  '& fieldset': { borderColor: '#c3c6d7' },
-                  '&:hover fieldset': { borderColor: '#737686' },
-                  '&.Mui-focused fieldset': { borderColor: '#004ac6' },
+                  '& fieldset': { borderColor: fieldErrors.password ? '#d32f2f' : '#c3c6d7' },
+                  '&:hover fieldset': { borderColor: fieldErrors.password ? '#d32f2f' : '#737686' },
+                  '&.Mui-focused fieldset': { borderColor: fieldErrors.password ? '#d32f2f' : '#004ac6' },
                 },
               },
             }}
@@ -167,10 +265,7 @@ export default function LoginForm() {
             control={
               <Checkbox
                 size="small"
-                sx={{
-                  color: '#c3c6d7',
-                  '&.Mui-checked': { color: '#004ac6' },
-                }}
+                sx={{ color: '#c3c6d7', '&.Mui-checked': { color: '#004ac6' } }}
               />
             }
             label={
@@ -179,24 +274,18 @@ export default function LoginForm() {
               </Typography>
             }
           />
-          <Link
-            href="#"
-            underline="hover"
-            sx={{
-              fontSize: '13px',
-              fontWeight: 600,
-              color: '#004ac6',
-            }}
-          >
+          <Link href="#" underline="hover" sx={{ fontSize: '13px', fontWeight: 600, color: '#004ac6' }}>
             Forgot password?
           </Link>
         </Stack>
 
-        {/* Primary Action */}
+        {/* Submit */}
         <Button
+          type="submit"
           variant="contained"
           fullWidth
           size="large"
+          disabled={isLoading}
           sx={{
             py: 1.5,
             bgcolor: '#004ac6',
@@ -205,43 +294,27 @@ export default function LoginForm() {
             textTransform: 'none',
             fontSize: '16px',
             boxShadow: 'none',
-            '&:hover': {
-              bgcolor: '#003ea8',
-              boxShadow: 'none',
-            },
-            '&:active': {
-              transform: 'scale(0.98)',
-            },
+            '&:hover': { bgcolor: '#003ea8', boxShadow: 'none' },
+            '&:active': { transform: 'scale(0.98)' },
             transition: 'all 0.2s',
           }}
         >
-          Sign in
+          {isLoading ? <CircularProgress size={22} sx={{ color: 'white' }} /> : 'Sign in'}
         </Button>
 
-        {/* Divider */}
-        <Divider
-          sx={{
-            '&::before, &::after': { borderColor: '#c3c6d7' },
-            my: 2,
-          }}
-        >
+        <Divider sx={{ '&::before, &::after': { borderColor: '#c3c6d7' }, my: 2 }}>
           <Typography variant="caption" sx={{ color: '#737686', px: 1 }}>
             or sign in with
           </Typography>
         </Divider>
 
-        {/* Social Buttons */}
         <SocialButtons />
       </Stack>
 
       <Box component="footer" sx={{ mt: 'auto', pt: 3, textAlign: 'center' }}>
         <Typography variant="body2" sx={{ color: '#434655', fontSize: '13px' }}>
-          Don't have an account?{' '}
-          <Link
-            href="#"
-            underline="hover"
-            sx={{ fontWeight: 600, color: '#004ac6' }}
-          >
+          Don&apos;t have an account?{' '}
+          <Link href="#" underline="hover" sx={{ fontWeight: 600, color: '#004ac6' }}>
             Contact your administrator.
           </Link>
         </Typography>

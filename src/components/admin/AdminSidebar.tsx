@@ -5,6 +5,8 @@ import { Box, Stack, Typography, Link, Button, Divider } from '@mui/material';
 import { usePathname } from 'next/navigation';
 import NextLink from 'next/link';
 import Image from 'next/image';
+import { signOut } from 'next-auth/react';
+import { useNotification } from '@/context/NotificationContext';
 
 const NAV_ITEMS = [
   { icon: 'dashboard', label: 'Dashboard', href: '/admin' },
@@ -21,6 +23,17 @@ interface AdminSidebarProps {
 
 export default function AdminSidebar({ isMinimized }: AdminSidebarProps) {
   const pathname = usePathname();
+
+  const { showNotification } = useNotification();
+
+  const handleLogout = async () => {
+    try {
+      showNotification('Sedang keluar...', 'info');
+      await signOut({ callbackUrl: '/login' });
+    } catch (error) {
+      showNotification('Gagal keluar dari sistem. Silakan coba lagi.', 'error');
+    }
+  };
 
   return (
     <Box
@@ -158,6 +171,35 @@ export default function AdminSidebar({ isMinimized }: AdminSidebarProps) {
               )}
             </Link>
           ))}
+
+          {/* Logout Button */}
+          <Box
+            onClick={handleLogout}
+            sx={{
+              px: isMinimized ? 0 : 2,
+              py: 1.2,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isMinimized ? 'center' : 'flex-start',
+              gap: 1.5,
+              color: '#f87171', // red-400
+              borderRadius: 1,
+              cursor: 'pointer',
+              transition: 'all 0.2s',
+              '&:hover': {
+                bgcolor: 'rgba(248, 113, 113, 0.1)',
+                color: '#ef4444',
+              },
+            }}
+            title={isMinimized ? 'Logout' : ''}
+          >
+            <Box component="span" className="material-symbols-outlined">
+              logout
+            </Box>
+            {!isMinimized && (
+              <Typography sx={{ fontSize: '14px', color: 'inherit', fontWeight: 600 }}>Logout</Typography>
+            )}
+          </Box>
         </Stack>
       </Box>
     </Box>

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import ThemeRegistry from "./ThemeRegistry";
+import AuthProvider from "@/components/providers/AuthProvider";
+import { NotificationProvider } from "@/context/NotificationContext";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -27,14 +29,18 @@ export default function RootLayout({
           }
         `}</style>
       </head>
-      <body 
-        className={`${inter.className} min-h-screen flex flex-col antialiased`} 
+      <body
+        className={`${inter.className} min-h-screen flex flex-col antialiased`}
         style={{ backgroundColor: '#faf8ff' }}
         suppressHydrationWarning
       >
-        <ThemeRegistry>
-          {children}
-        </ThemeRegistry>
+        <AuthProvider>
+          <NotificationProvider>
+            <ThemeRegistry>
+              {children}
+            </ThemeRegistry>
+          </NotificationProvider>
+        </AuthProvider>
       </body>
     </html>
   );
