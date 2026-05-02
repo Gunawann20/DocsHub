@@ -1,0 +1,319 @@
+// =============================================================================
+// Documentation Platform — Prisma Schema
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =============================================================================
+// Enums
+// =============================================================================
+
+enum UserRole {
+  admin
+  editor
+  viewer
+}
+
+enum ProjectRole {
+  owner
+  editor
+  viewer
+}
+
+enum ChangeType {
+  added
+  updated
+  removed
+  deprecated
+}
+
+enum PageStatus {
+  draft
+  review
+  published
+  archived
+}
+
+// [NEW] Aksi yang bisa dilakukan user
+enum ActivityAction {
+  created
+  updated
+  deleted
+  restored
+  published
+  archived
+  member_added
+  member_removed
+  member_role_changed
+}
+
+// [NEW] Entitas yang jadi target aksi
+enum ActivityTarget {
+  project
+  version
+  section
+  page
+  page_version
+  tag
+  member
+}
+
+// =============================================================================
+// User & Auth
+// =============================================================================
+
+model User {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  password  String
+  role      UserRole
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  pages          DocPage[]
+  projectMembers DocProjectMember[]
+  pageVersions   DocPageVersion[]
+  activityLogs   ActivityLog[]      // [NEW]
+}
+
+// =============================================================================
+// Project
+// =============================================================================
+
+model DocProject {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  versions     DocVersion[]
+  members      DocProjectMember[]
+  tags         DocTag[]
+  activityLogs ActivityLog[]      // [NEW]
+}
+
+model DocProjectMember {
+  projectId String
+  userId    String
+  role      ProjectRole
+  createdAt DateTime    @default(now())
+
+  project DocProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+}
+
+// =============================================================================
+// Version
+// =============================================================================
+
+model DocVersion {
+  id          String    @id @default(cuid())
+  projectId   String
+  version     String
+  releaseDate DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  project      DocProject       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sections     DocSection[]
+  pageVersions DocPageVersion[]
+  changelogs   DocChangelog[]
+  searchIndex  DocSearchIndex[]
+
+  @@unique([projectId, version])
+  @@index([projectId, createdAt(sort: Desc)])
+}
+
+// =============================================================================
+// Section
+// =============================================================================
+
+model DocSection {
+  id          String    @id @default(cuid())
+  versionId   String
+  parentId    String?
+  title       String
+  slug        String
+  description String?
+  sortOrder   Int
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  version      DocVersion   @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  parent       DocSection?  @relation("SectionHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children     DocSection[] @relation("SectionHierarchy")
+  pages        DocPage[]
+  pageVersions DocPageVersion[]
+
+  @@unique([versionId, slug])
+  @@index([versionId])
+  @@index([parentId])
+}
+
+// =============================================================================
+// Page
+// =============================================================================
+
+model DocPage {
+  id        String     @id @default(cuid())
+  projectId String
+  authorId  String
+  status    PageStatus @default(draft)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  deletedAt DateTime?
+
+  author       User             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  pageVersions DocPageVersion[]
+  tags         DocPageTag[]
+  changelogs   DocChangelog[]
+  searchIndex  DocSearchIndex[]
+
+  @@index([projectId])
+  @@index([authorId])
+}
+
+model DocPageVersion {
+  id              String  @id @default(cuid())
+  pageId          String
+  versionId       String
+  editorId        String
+  inheritedFromId String?
+  sectionId       String
+  parentId        String?
+  slug            String
+  title           String
+  sortOrder       Int
+  content         String? @db.Text
+  changeLog       String?
+  metaTitle       String?
+  metaDescription String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  page          DocPage          @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  version       DocVersion       @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  editor        User             @relation(fields: [editorId], references: [id], onDelete: Restrict)
+  section       DocSection       @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  inheritedFrom DocPageVersion?  @relation("Inheritance", fields: [inheritedFromId], references: [id], onDelete: SetNull)
+  inheritedBy   DocPageVersion[] @relation("Inheritance")
+  parent        DocPageVersion?  @relation("PageHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children      DocPageVersion[] @relation("PageHierarchy")
+  searchIndex   DocSearchIndex?
+
+  @@unique([pageId, versionId])
+  @@unique([sectionId, slug, versionId])
+  @@index([versionId])
+  @@index([sectionId])
+  @@index([parentId])
+}
+
+// =============================================================================
+// Tag
+// =============================================================================
+
+model DocTag {
+  id        String @id @default(cuid())
+  projectId String
+  name      String
+  slug      String
+
+  project DocProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  pages   DocPageTag[]
+
+  @@unique([projectId, slug])
+  @@index([projectId])
+}
+
+model DocPageTag {
+  pageId String
+  tagId  String
+
+  page DocPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  tag  DocTag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([pageId, tagId])
+}
+
+// =============================================================================
+// Search Index
+// =============================================================================
+
+model DocSearchIndex {
+  id            String   @id @default(cuid())
+  pageId        String
+  versionId     String
+  pageVersionId String   @unique
+  title         String
+  contentIndex  String   @db.Text
+  indexedAt     DateTime @updatedAt
+
+  page        DocPage        @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  version     DocVersion     @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  pageVersion DocPageVersion @relation(fields: [pageVersionId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, versionId])
+  @@index([versionId])
+}
+
+// =============================================================================
+// Changelog
+// =============================================================================
+
+model DocChangelog {
+  id          String     @id @default(cuid())
+  versionId   String
+  pageId      String?
+  type        ChangeType
+  title       String
+  description String?    @db.Text
+  createdAt   DateTime   @default(now())
+
+  version DocVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  page    DocPage?   @relation(fields: [pageId], references: [id], onDelete: SetNull)
+
+  @@index([versionId])
+  @@index([pageId])
+}
+
+// =============================================================================
+// Activity Log  [NEW]
+// =============================================================================
+
+model ActivityLog {
+  id         String         @id @default(cuid())
+  actorId    String
+  projectId  String?
+  action     ActivityAction
+  target     ActivityTarget
+  targetId   String
+  targetName String?        // snapshot nama target saat aksi terjadi
+  diff       Json?          // { before: {...}, after: {...} }
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime       @default(now())
+
+  actor   User        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  project DocProject? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt(sort: Desc)])
+  @@index([actorId])
+  @@index([target, targetId])
+}
