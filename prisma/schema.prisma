@@ -53,6 +53,7 @@ enum ActivityTarget {
   page_version
   tag
   member
+  user
 }
 
 model User {

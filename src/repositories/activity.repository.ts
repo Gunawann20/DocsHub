@@ -2,8 +2,13 @@ import { prisma } from '@/lib/prisma';
 import { ActivityAction, ActivityTarget } from '@prisma/client';
 
 export class ActivityRepository {
-  async getRecentActivities(limit = 10) {
+  async getRecentActivities(limit = 10, actorId?: string, excludeUser?: boolean) {
+    const where: any = {};
+    if (actorId) where.actorId = actorId;
+    if (excludeUser) where.target = { not: 'user' };
+
     return prisma.activityLog.findMany({
+      where,
       take: limit,
       orderBy: {
         createdAt: 'desc',

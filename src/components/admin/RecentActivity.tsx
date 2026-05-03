@@ -19,7 +19,7 @@ export default function RecentActivity({ sx }: { sx?: any }) {
   useEffect(() => {
     const fetchActivities = async () => {
       try {
-        const response = await fetch('/api/admin/activities?limit=4');
+        const response = await fetch('/api/admin/activities?limit=4&excludeUser=true');
         const result = await response.json();
         if (result.success) {
           setActivities(result.data);
@@ -54,6 +54,7 @@ export default function RecentActivity({ sx }: { sx?: any }) {
       case 'page': return 'halaman';
       case 'version': return 'versi';
       case 'member': return 'anggota';
+      case 'user': return 'user';
       default: return '';
     }
   };

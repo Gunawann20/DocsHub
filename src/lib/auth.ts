@@ -37,13 +37,21 @@ export const authOptions: AuthOptions = {
   ],
 
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.name = user.name;
         token.email = user.email;
         token.role = user.role;
       }
+      
+      // Handle session updates (dynamic session)
+      if (trigger === "update" && session) {
+        token.name = session.name || token.name;
+        token.email = session.email || token.email;
+        if (session.role) token.role = session.role;
+      }
+      
       return token;
     },
 

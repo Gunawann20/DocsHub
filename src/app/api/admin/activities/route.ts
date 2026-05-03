@@ -12,8 +12,15 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const limit = parseInt(searchParams.get('limit') || '10');
+    const mine = searchParams.get('mine') === 'true';
+    const excludeUser = searchParams.get('excludeUser') === 'true';
 
-    const activities = await activityService.getRecentActivities(limit);
+    // If mine=true, filter by current user. Otherwise (for dashboard), show all.
+    const activities = await activityService.getRecentActivities(
+      limit, 
+      mine ? session.user.id : undefined,
+      excludeUser
+    );
 
     return NextResponse.json({
       success: true,

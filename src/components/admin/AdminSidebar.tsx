@@ -5,12 +5,13 @@ import { Box, Stack, Typography, Link, Button, Divider } from '@mui/material';
 import { usePathname } from 'next/navigation';
 import NextLink from 'next/link';
 import Image from 'next/image';
-import { signOut } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
 import { useNotification } from '@/context/NotificationContext';
 
 const NAV_ITEMS = [
   { icon: 'dashboard', label: 'Dashboard', href: '/admin' },
   { icon: 'folder_open', label: 'Projects', href: '/admin/projects' },
+  { icon: 'group', label: 'Account Management', href: '/admin/account-management', adminOnly: true },
 ];
 
 const BOTTOM_NAV = [
@@ -23,6 +24,7 @@ interface AdminSidebarProps {
 
 export default function AdminSidebar({ isMinimized }: AdminSidebarProps) {
   const pathname = usePathname();
+  const { data: session } = useSession();
 
   const { showNotification } = useNotification();
 
@@ -34,6 +36,14 @@ export default function AdminSidebar({ isMinimized }: AdminSidebarProps) {
       showNotification('Gagal keluar dari sistem. Silakan coba lagi.', 'error');
     }
   };
+
+  // Filter items based on role
+  const visibleNavItems = NAV_ITEMS.filter(item => {
+    if (item.adminOnly && session?.user?.role !== 'admin') {
+      return false;
+    }
+    return true;
+  });
 
   return (
     <Box
@@ -93,7 +103,7 @@ export default function AdminSidebar({ isMinimized }: AdminSidebarProps) {
       {/* Main Nav */}
       <Box sx={{ flexGrow: 1, px: 0 }}>
         <Stack spacing={0.5}>
-          {NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link
