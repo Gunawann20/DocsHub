@@ -14,6 +14,7 @@ import {
   Tabs,
   Tab,
   IconButton,
+  CircularProgress,
 } from '@mui/material';
 
 interface ImageModalProps {
@@ -39,10 +40,13 @@ export default function ImageModal({ open, onClose, onConfirm, container }: Imag
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      // In a real app, you'd upload to a server. For now, we'll use a local blob URL.
-      const objectUrl = URL.createObjectURL(file);
-      onConfirm(objectUrl);
-      onClose();
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64String = reader.result as string;
+        onConfirm(base64String);
+        onClose();
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -95,6 +99,7 @@ export default function ImageModal({ open, onClose, onConfirm, container }: Imag
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
+              position: 'relative',
               '&:hover': { 
                 bgcolor: '#f8faff', 
                 borderColor: '#004ac6',
@@ -139,7 +144,7 @@ export default function ImageModal({ open, onClose, onConfirm, container }: Imag
                 px: 3,
                 borderColor: '#e2e8f0',
                 color: '#475569',
-                pointerEvents: 'none' // label already handles click
+                pointerEvents: 'none'
               }}
             >
               Browse Files

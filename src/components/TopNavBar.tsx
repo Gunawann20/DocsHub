@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { AppBar, Toolbar, Typography, Button, IconButton, Box, Stack } from '@mui/material';
+import { AppBar, Toolbar, Typography, Button, IconButton, Box, Stack, Link as MuiLink } from '@mui/material';
 import NextLink from 'next/link';
 
 export default function TopNavBar() {
@@ -24,49 +24,56 @@ export default function TopNavBar() {
             href="/" 
             variant="h6" 
             sx={{ 
-              fontWeight: 800, 
-              color: '#0f172a', 
-              fontSize: '1.25rem', 
+              fontWeight: 900, 
+              color: 'primary.main', 
+              fontSize: '1.4rem', 
               textDecoration: 'none',
               display: 'flex',
               alignItems: 'center',
-              gap: 1
+              gap: 1.2,
+              letterSpacing: '-0.02em',
+              background: 'linear-gradient(45deg, #1e40af 30%, #3b82f6 90%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
             }}
           >
-            DocsHub
+            DOCS HUB
           </Typography>
         </Box>
 
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-          <Button
-            component={NextLink}
-            href="/admin"
-            size="small"
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+          <MuiLink 
+            component={NextLink} 
+            href="/documentations" 
             sx={{ 
+              fontSize: '14px', 
+              fontWeight: 600, 
               color: '#475569', 
-              fontWeight: 600,
-              textTransform: 'none',
-              '&:hover': { bgcolor: '#f1f5f9' }
+              textDecoration: 'none',
+              '&:hover': { color: 'primary.main' }
             }}
           >
-            Admin Dashboard
-          </Button>
+            Explore
+          </MuiLink>
           <Button
             component={NextLink}
             href="/login"
             variant="contained"
             disableElevation
-            size="small"
+            size="medium"
             sx={{ 
-              bgcolor: '#0f172a', 
-              borderRadius: 2,
-              px: 2,
+              bgcolor: 'primary.main', 
+              borderRadius: '10px',
+              px: 2.5,
               fontWeight: 700,
+              fontSize: '14px',
               textTransform: 'none',
-              '&:hover': { bgcolor: '#000' }
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+              '&:hover': { bgcolor: '#000', transform: 'translateY(-1px)' },
+              transition: 'all 0.2s'
             }}
           >
-            Login
+            Sign In
           </Button>
         </Stack>
       </Toolbar>

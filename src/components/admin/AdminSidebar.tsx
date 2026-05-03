@@ -80,7 +80,7 @@ export default function AdminSidebar({ isMinimized }: AdminSidebarProps) {
           {!isMinimized && (
             <Stack>
               <Typography sx={{ fontWeight: 900, fontSize: '18px', letterSpacing: '0.05em', color: 'white' }}>
-                DocsHub
+                DOCS HUB
               </Typography>
               <Typography sx={{ fontSize: '10px', color: '#64748b', fontWeight: 700, letterSpacing: '0.1em' }}>
                 KEMENDUKBANGGA/BKKBN

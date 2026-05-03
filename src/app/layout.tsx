@@ -10,7 +10,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "DocsHub - Multi-App Documentation Platform",
+  title: "DOCS HUB - Multi-App Documentation Platform",
   description: "Technical documentation for everything.",
 };
 

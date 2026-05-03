@@ -2,10 +2,28 @@
 
 import React, { useRef, useEffect } from 'react';
 import { Box, Typography, InputBase, Chip, Stack } from '@mui/material';
+import { motion } from 'framer-motion';
 
 export default function HeroSection() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  
+  const fullText = "Technical documentation for everything.";
+  const [typedText, setTypedText] = React.useState("");
+  
+  React.useEffect(() => {
+    let i = 0;
+    const timer = setInterval(() => {
+      if (i <= fullText.length) {
+        setTypedText(fullText.slice(0, i));
+        i++;
+      } else {
+        clearInterval(timer);
+      }
+    }, 100); // Kecepatan ngetik (100ms per huruf)
+
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -26,7 +44,7 @@ export default function HeroSection() {
 
     let animationFrameId: number;
     let particles: Particle[] = [];
-    const particleCount = 40;
+    const particleCount = 100;
     const connectionDistance = 150;
 
     class Particle {
@@ -53,7 +71,7 @@ export default function HeroSection() {
       }
 
       draw() {
-        ctx!.fillStyle = 'rgba(0, 74, 198, 0.2)';
+        ctx!.fillStyle = 'rgba(37, 99, 235, 0.3)';
         ctx!.beginPath();
         ctx!.arc(this.x, this.y, this.size, 0, Math.PI * 2);
         ctx!.fill();
@@ -83,7 +101,7 @@ export default function HeroSection() {
           const distance = Math.sqrt(dx * dx + dy * dy);
 
           if (distance < connectionDistance) {
-            ctx.strokeStyle = `rgba(0, 74, 198, ${0.1 * (1 - distance / connectionDistance)})`;
+            ctx.strokeStyle = `rgba(37, 99, 235, ${0.2 * (1 - distance / connectionDistance)})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
@@ -136,7 +154,7 @@ export default function HeroSection() {
           left: 0,
           width: '100%',
           height: '100%',
-          opacity: 0.6,
+          opacity: 1.0,
           pointerEvents: 'none',
           zIndex: 0
         }}
@@ -146,12 +164,27 @@ export default function HeroSection() {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Typography 
             variant="h1" 
-            color="text.primary"
-            sx={{
-              animation: 'fadeInUp 0.8s ease-out forwards'
+            color="text.primary" 
+            sx={{ 
+              mb: 3, 
+              fontSize: { xs: '2.5rem', md: '3.75rem' },
+              fontWeight: 800,
+              textAlign: 'center'
             }}
           >
-            Technical documentation for everything.
+            {typedText}
+            <motion.span
+              animate={{ opacity: [0, 1, 0] }}
+              transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
+              style={{ 
+                display: 'inline-block', 
+                width: '4px', 
+                height: '0.9em', 
+                backgroundColor: '#2563eb',
+                marginLeft: '4px',
+                verticalAlign: 'middle'
+              }}
+            />
           </Typography>
           <Typography 
             variant="body1" 

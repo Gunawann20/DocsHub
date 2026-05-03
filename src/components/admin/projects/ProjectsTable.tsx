@@ -1,66 +1,86 @@
 'use client';
 
-import React from 'react';
-import { Box, Typography, Stack, Divider, Button } from '@mui/material';
+import React, { useEffect, useState } from 'react';
+import { Box, Typography, Stack, Button, CircularProgress, Skeleton, IconButton, Menu, MenuItem } from '@mui/material';
 import { useRouter } from 'next/navigation';
-
-const PROJECTS_DATA = [
-  {
-    id: 'core-api',
-    name: 'Core API v2.0',
-    subtitle: 'Technical Specifications',
-    category: 'Development',
-    status: 'Stable',
-    statusColor: '#22c55e',
-    coverage: 86,
-    updated: '2h ago',
-    icon: 'api',
-    iconBg: '#d5e0f8',
-    iconColor: '#004ac6',
-  },
-  {
-    id: 'sre-manual',
-    name: 'SRE Manual',
-    subtitle: 'Internal Infrastructure Docs',
-    category: 'Operations',
-    status: 'Review',
-    statusColor: '#f59e0b',
-    coverage: 42,
-    updated: '5h ago',
-    icon: 'settings_ethernet',
-    iconBg: '#fef3c7',
-    iconColor: '#92400e',
-  },
-  {
-    id: 'user-guide',
-    name: 'End-User Guide',
-    subtitle: 'Customer Facing Documentation',
-    category: 'Product',
-    status: 'Draft',
-    statusColor: '#94a3b8',
-    coverage: 12,
-    updated: 'Yesterday',
-    icon: 'menu_book',
-    iconBg: '#f1f5f9',
-    iconColor: '#475569',
-  },
-  {
-    id: 'security-audit',
-    name: 'Security Audit 2023',
-    subtitle: 'Compliance & Standards',
-    category: 'Security',
-    status: 'Archived',
-    statusColor: '#ef4444',
-    coverage: 100,
-    updated: '2 days ago',
-    icon: 'security',
-    iconBg: '#fee2e2',
-    iconColor: '#b91c1c',
-  },
-];
+import { ProjectListItemDTO } from '@/types/project.types';
+import { useNotification } from '@/context/NotificationContext';
 
 export default function ProjectsTable() {
   const router = useRouter();
+  const { showNotification } = useNotification();
+  const [projects, setProjects] = useState<ProjectListItemDTO[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+
+  const fetchProjects = async () => {
+    setIsLoading(true);
+    try {
+      const response = await fetch('/api/projects');
+      const result = await response.json();
+      if (result.success) {
+        setProjects(result.data);
+      } else {
+        showNotification(result.message || 'Gagal mengambil data project', 'error');
+      }
+    } catch (error) {
+      console.error('Fetch error:', error);
+      showNotification('Terjadi kesalahan koneksi', 'error');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProjects();
+  }, []);
+
+  const handleOpenMenu = (event: React.MouseEvent<HTMLButtonElement>, id: string) => {
+    setAnchorEl(event.currentTarget);
+    setSelectedProjectId(id);
+  };
+
+  const handleCloseMenu = () => {
+    setAnchorEl(null);
+    setSelectedProjectId(null);
+  };
+
+  const handleDeleteProject = async () => {
+    if (!selectedProjectId) return;
+    
+    if (!confirm('Apakah Anda yakin ingin menghapus project ini?')) return;
+
+    try {
+      const response = await fetch(`/api/projects/${selectedProjectId}`, {
+        method: 'DELETE',
+      });
+      const result = await response.json();
+      
+      if (result.success) {
+        showNotification('Project berhasil dihapus', 'success');
+        fetchProjects();
+      } else {
+        showNotification(result.message || 'Gagal menghapus project', 'error');
+      }
+    } catch (error) {
+      showNotification('Terjadi kesalahan saat menghapus project', 'error');
+    } finally {
+      handleCloseMenu();
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <Box sx={{ bgcolor: 'white', border: '1px solid #c3c6d7', borderRadius: 3, p: 4 }}>
+        <Stack spacing={2}>
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} variant="rectangular" height={60} sx={{ borderRadius: 1 }} />
+          ))}
+        </Stack>
+      </Box>
+    );
+  }
 
   return (
     <Box
@@ -82,8 +102,9 @@ export default function ProjectsTable() {
               {[
                 'Project Name',
                 'Category',
+                'Versions',
+                'Members',
                 'Status',
-                'Coverage',
                 'Last Updated',
                 '',
               ].map((head) => (
@@ -106,135 +127,183 @@ export default function ProjectsTable() {
             </Box>
           </Box>
           <Box component="tbody">
-            {PROJECTS_DATA.map((project, index) => (
-              <Box
-                key={index}
-                component="tr"
-                sx={{
-                  borderBottom: '1px solid #c3c6d7',
-                  '&:last-child': { borderBottom: 'none' },
-                  '&:hover': { bgcolor: '#faf8ff' },
-                  transition: 'background-color 0.2s',
-                }}
-              >
-                <Box component="td" sx={{ px: 3, py: 2 }}>
-                  <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                    <Box
-                      sx={{
-                        width: 32,
-                        height: 32,
-                        bgcolor: project.iconBg,
-                        borderRadius: 1,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Box
-                        component="span"
-                        className="material-symbols-outlined"
-                        sx={{ color: project.iconColor, fontSize: 18 }}
-                      >
-                        {project.icon}
-                      </Box>
-                    </Box>
-                    <Box>
-                      <Typography sx={{ fontSize: '14px', fontWeight: 600, color: '#191b23' }}>
-                        {project.name}
-                      </Typography>
-                      <Typography sx={{ fontSize: '11px', color: '#434655' }}>
-                        {project.subtitle}
-                      </Typography>
-                    </Box>
-                  </Stack>
-                </Box>
-                <Box component="td" sx={{ px: 3, py: 2 }}>
-                  <Box
-                    sx={{
-                      display: 'inline-block',
-                      px: 1,
-                      py: 0.5,
-                      bgcolor: '#ededf9',
-                      borderRadius: 1,
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      color: '#545f73',
-                      textTransform: 'uppercase',
-                    }}
-                  >
-                    {project.category}
-                  </Box>
-                </Box>
-                <Box component="td" sx={{ px: 3, py: 2 }}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    <Box
-                      sx={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: '50%',
-                        bgcolor: project.statusColor,
-                      }}
-                    />
-                    <Typography sx={{ fontSize: '13px', color: '#191b23' }}>
-                      {project.status}
-                    </Typography>
-                  </Stack>
-                </Box>
-                <Box component="td" sx={{ px: 3, py: 2, textAlign: 'center' }}>
-                  <Box sx={{ width: 100, height: 6, bgcolor: '#e1e2ed', borderRadius: 1, mx: 'auto', overflow: 'hidden' }}>
-                    <Box sx={{ width: `${project.coverage}%`, height: '100%', bgcolor: '#004ac6' }} />
-                  </Box>
-                </Box>
-                <Box component="td" sx={{ px: 3, py: 2 }}>
-                  <Typography sx={{ fontSize: '13px', color: '#434655', fontFamily: 'monospace' }}>
-                    {project.updated}
+            {projects.length === 0 ? (
+              <Box component="tr">
+                <Box component="td" colSpan={7} sx={{ px: 3, py: 8, textAlign: 'center' }}>
+                  <Typography sx={{ color: '#737686', fontSize: '14px' }}>
+                    Belum ada project dokumentasi.
                   </Typography>
+                  <Button 
+                    variant="text" 
+                    onClick={() => router.push('/admin/projects/new')}
+                    sx={{ mt: 1, textTransform: 'none', color: '#004ac6', fontWeight: 600 }}
+                  >
+                    Buat Project Pertama
+                  </Button>
                 </Box>
-                <Box component="td" sx={{ px: 3, py: 1.5, textAlign: 'right' }}>
-                  <Stack spacing={0.5} sx={{ alignItems: 'flex-end' }}>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      onClick={() => router.push(`/admin/projects/${project.id}`)}
-                      sx={{
-                        fontSize: '11px',
-                        py: 0.2,
-                        px: 1.5,
-                        minWidth: 70,
-                        textTransform: 'none',
-                        color: '#434655',
-                        borderColor: '#c3c6d7',
-                        '&:hover': { bgcolor: '#f3f3fe', borderColor: '#004ac6', color: '#004ac6' }
-                      }}
-                    >
-                      Detail
-                    </Button>
-                    <Button
-                      size="small"
-                      variant="contained"
-                      onClick={() => router.push(`/admin/projects/${project.id}/editor`)}
-                      sx={{
-                        fontSize: '11px',
-                        py: 0.2,
-                        px: 1.5,
-                        minWidth: 70,
-                        textTransform: 'none',
-                        bgcolor: '#004ac6',
-                        '&:hover': { bgcolor: '#003ea8' }
-                      }}
-                    >
-                      Editor
-                    </Button>
-                  </Stack>
-                </Box>
-
               </Box>
-            ))}
+            ) : (
+              projects.map((project) => (
+                <Box
+                  key={project.id}
+                  component="tr"
+                  sx={{
+                    borderBottom: '1px solid #c3c6d7',
+                    '&:last-child': { borderBottom: 'none' },
+                    '&:hover': { bgcolor: '#faf8ff' },
+                    transition: 'background-color 0.2s',
+                  }}
+                >
+                  <Box component="td" sx={{ px: 3, py: 2 }}>
+                    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                      <Box
+                        sx={{
+                          width: 32,
+                          height: 32,
+                          bgcolor: '#d5e0f8',
+                          borderRadius: 1,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Box
+                          component="span"
+                          className="material-symbols-outlined"
+                          sx={{ color: '#004ac6', fontSize: 18 }}
+                        >
+                          {project.icon || 'folder'}
+                        </Box>
+                      </Box>
+                      <Box>
+                        <Typography sx={{ fontSize: '14px', fontWeight: 600, color: '#191b23' }}>
+                          {project.name}
+                        </Typography>
+                        <Typography sx={{ fontSize: '11px', color: '#434655' }}>
+                          {project.slug}
+                        </Typography>
+                      </Box>
+                    </Stack>
+                  </Box>
+                  <Box component="td" sx={{ px: 3, py: 2 }}>
+                    <Box
+                      sx={{
+                        display: 'inline-block',
+                        px: 1,
+                        py: 0.5,
+                        bgcolor: '#ededf9',
+                        borderRadius: 1,
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        color: '#545f73',
+                        textTransform: 'uppercase',
+                      }}
+                    >
+                      {project.category || 'Uncategorized'}
+                    </Box>
+                  </Box>
+                  <Box component="td" sx={{ px: 3, py: 2 }}>
+                    <Typography sx={{ fontSize: '13px', color: '#191b23' }}>
+                      {project._count.versions} Versions
+                    </Typography>
+                  </Box>
+                  <Box component="td" sx={{ px: 3, py: 2 }}>
+                    <Typography sx={{ fontSize: '13px', color: '#191b23' }}>
+                      {project._count.members} Members
+                    </Typography>
+                  </Box>
+                  <Box component="td" sx={{ px: 3, py: 2 }}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                      <Box
+                        sx={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: '50%',
+                          bgcolor: project.isActive ? '#22c55e' : '#94a3b8',
+                        }}
+                      />
+                      <Typography sx={{ fontSize: '13px', color: '#191b23' }}>
+                        {project.isActive ? 'Active' : 'Inactive'}
+                      </Typography>
+                    </Stack>
+                  </Box>
+                  <Box component="td" sx={{ px: 3, py: 2 }}>
+                    <Typography sx={{ fontSize: '13px', color: '#434655', fontFamily: 'monospace' }}>
+                      {new Date(project.updatedAt).toLocaleDateString('id-ID')}
+                    </Typography>
+                  </Box>
+                  <Box component="td" sx={{ px: 3, py: 1.5, textAlign: 'right' }}>
+                    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                      <Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() => router.push(`/admin/projects/${project.id}`)}
+                        sx={{
+                          fontSize: '11px',
+                          py: 0.2,
+                          px: 1.5,
+                          minWidth: 60,
+                          textTransform: 'none',
+                          color: '#434655',
+                          borderColor: '#c3c6d7',
+                          borderRadius: 1.5,
+                          '&:hover': { bgcolor: '#f3f3fe', borderColor: '#004ac6', color: '#004ac6' }
+                        }}
+                      >
+                        Detail
+                      </Button>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        onClick={() => router.push(`/admin/projects/${project.id}/editor`)}
+                        startIcon={<Box component="span" className="material-symbols-outlined" sx={{ fontSize: '14px !important' }}>edit_note</Box>}
+                        sx={{
+                          fontSize: '11px',
+                          py: 0.2,
+                          px: 1.5,
+                          minWidth: 100,
+                          textTransform: 'none',
+                          bgcolor: '#004ac6',
+                          borderRadius: 1.5,
+                          boxShadow: 'none',
+                          '&:hover': { bgcolor: '#003ea8', boxShadow: 'none' }
+                        }}
+                      >
+                        Open Editor
+                      </Button>
+                    </Stack>
+                  </Box>
+                </Box>
+              ))
+            )}
           </Box>
         </Box>
       </Box>
 
-      {/* Pagination */}
+      {/* Action Menu */}
+      <Menu
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
+        onClose={handleCloseMenu}
+      >
+        <MenuItem onClick={() => {
+          router.push(`/admin/projects/${selectedProjectId}/edit`);
+          handleCloseMenu();
+        }}>
+          Edit Project
+        </MenuItem>
+        <MenuItem onClick={() => {
+          router.push(`/admin/projects/${selectedProjectId}/editor`);
+          handleCloseMenu();
+        }}>
+          Open Editor
+        </MenuItem>
+        <MenuItem onClick={handleDeleteProject} sx={{ color: 'error.main' }}>
+          Delete Project
+        </MenuItem>
+      </Menu>
+
+      {/* Pagination Footer (Static for now) */}
       <Box
         sx={{
           p: 2,
@@ -246,69 +315,8 @@ export default function ProjectsTable() {
         }}
       >
         <Typography sx={{ fontSize: '13px', color: '#434655' }}>
-          Showing 1 to 4 of 24 projects
+          Showing {projects.length} of {projects.length} projects
         </Typography>
-        <Stack direction="row" spacing={1}>
-          <Button
-            size="small"
-            sx={{
-              minWidth: 32,
-              height: 32,
-              p: 0,
-              border: '1px solid #c3c6d7',
-              color: '#191b23',
-              '&:hover': { bgcolor: 'white' },
-            }}
-          >
-            <Box component="span" className="material-symbols-outlined" sx={{ fontSize: 16 }}>
-              chevron_left
-            </Box>
-          </Button>
-          <Button
-            size="small"
-            sx={{
-              minWidth: 32,
-              height: 32,
-              p: 0,
-              bgcolor: '#004ac6',
-              color: 'white',
-              fontSize: '13px',
-              fontWeight: 700,
-              '&:hover': { bgcolor: '#003ea8' },
-            }}
-          >
-            1
-          </Button>
-          <Button
-            size="small"
-            sx={{
-              minWidth: 32,
-              height: 32,
-              p: 0,
-              border: '1px solid #c3c6d7',
-              color: '#191b23',
-              fontSize: '13px',
-              '&:hover': { bgcolor: 'white' },
-            }}
-          >
-            2
-          </Button>
-          <Button
-            size="small"
-            sx={{
-              minWidth: 32,
-              height: 32,
-              p: 0,
-              border: '1px solid #c3c6d7',
-              color: '#191b23',
-              '&:hover': { bgcolor: 'white' },
-            }}
-          >
-            <Box component="span" className="material-symbols-outlined" sx={{ fontSize: 16 }}>
-              chevron_right
-            </Box>
-          </Button>
-        </Stack>
       </Box>
     </Box>
   );

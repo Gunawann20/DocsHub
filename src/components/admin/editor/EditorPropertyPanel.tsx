@@ -6,9 +6,11 @@ import { Box, Typography, Stack, Button, TextField, Divider, Tabs, Tab, IconButt
 interface EditorPropertyPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  metadata: any;
+  onUpdateMetadata: (data: any) => void;
 }
 
-export default function EditorPropertyPanel({ isOpen, onClose }: EditorPropertyPanelProps) {
+export default function EditorPropertyPanel({ isOpen, onClose, metadata, onUpdateMetadata }: EditorPropertyPanelProps) {
   const [tabValue, setTabValue] = React.useState(0);
 
   return (
@@ -72,7 +74,7 @@ export default function EditorPropertyPanel({ isOpen, onClose }: EditorPropertyP
                 <Box>
                   <Typography sx={{ fontSize: '11px', color: '#737686', mb: 0.5 }}>DOCUMENT ID</Typography>
                   <Typography sx={{ fontSize: '13px', fontWeight: 700, fontFamily: 'monospace', borderBottom: '1px solid #c3c6d7', pb: 0.5 }}>
-                    DOC-882-XR1
+                    {metadata?.pageId || 'N/A'}
                   </Typography>
                 </Box>
                 <Box>
@@ -140,7 +142,8 @@ export default function EditorPropertyPanel({ isOpen, onClose }: EditorPropertyP
                   <TextField
                     fullWidth
                     size="small"
-                    defaultValue="Getting Started Guide"
+                    value={metadata?.title || ''}
+                    onChange={(e) => onUpdateMetadata({ title: e.target.value })}
                     sx={{
                       '& .MuiInputBase-root': { bgcolor: '#f3f3fe', border: 'none', '& fieldset': { border: 'none' } },
                       '& input': { fontSize: '13px', fontWeight: 600 },
@@ -154,7 +157,8 @@ export default function EditorPropertyPanel({ isOpen, onClose }: EditorPropertyP
                     multiline
                     rows={3}
                     size="small"
-                    defaultValue="Step-by-step instructions for enterprise setup and configuration."
+                    value={metadata?.description || ''}
+                    onChange={(e) => onUpdateMetadata({ description: e.target.value })}
                     sx={{
                       '& .MuiInputBase-root': { bgcolor: '#f3f3fe', border: 'none', '& fieldset': { border: 'none' } },
                       '& textarea': { fontSize: '13px' },

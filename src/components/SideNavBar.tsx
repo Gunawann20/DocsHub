@@ -7,8 +7,7 @@ import {
   List, 
   ListItem, 
   ListItemButton, 
-  ListItemText, 
-  ListItemIcon,
+  ListItemText,
   Button, 
   Divider, 
   Select, 
@@ -19,47 +18,28 @@ import {
 import NextLink from 'next/link';
 import { usePathname, useParams } from 'next/navigation';
 
-const documentationSections = [
-  {
-    title: 'Getting Started',
-    items: [
-      { text: 'Overview', icon: 'info', href: '/documentations/sistem-absensi/overview' },
-      { text: 'Installation', icon: 'download', href: '/documentations/sistem-absensi/installation' },
-      { text: 'Quickstart', icon: 'rocket_launch', href: '/documentations/sistem-absensi/quickstart' },
-    ]
-  },
-  {
-    title: 'Features',
-    items: [
-      { text: 'Clock In/Out System', icon: 'schedule', href: '/documentations/sistem-absensi/clocking' },
-      { text: 'Leave Management', icon: 'event_available', href: '/documentations/sistem-absensi/leaves' },
-      { text: 'Reporting & Analytics', icon: 'analytics', href: '/documentations/sistem-absensi/reports' },
-    ]
-  },
-  {
-    title: 'Development',
-    items: [
-      { text: 'API Documentation', icon: 'api', href: '/documentations/sistem-absensi/api' },
-      { text: 'Database Schema', icon: 'database', href: '/documentations/sistem-absensi/database' },
-      { text: 'Webhooks', icon: 'hub', href: '/documentations/sistem-absensi/webhooks' },
-    ]
-  }
-];
+interface SideNavBarProps {
+  structure?: any[];
+  projectSlug?: string;
+  currentVersion?: any;
+  allVersions?: any[];
+}
 
-export default function SideNavBar() {
+export default function SideNavBar({ 
+  structure = [], 
+  projectSlug, 
+  currentVersion, 
+  allVersions = [] 
+}: SideNavBarProps) {
   const pathname = usePathname();
-  const params = useParams();
-  const projectSlug = params?.projectSlug as string;
+  const router = React.useMemo(() => {
+    if (typeof window !== 'undefined') return window.location;
+    return null;
+  }, []);
   
-  // Format title from slug or use default
-  const projectTitle = projectSlug 
-    ? projectSlug.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
-    : 'Sistem Absensi';
-
-  const [version, setVersion] = useState('2.4.0');
-
   const handleVersionChange = (event: SelectChangeEvent) => {
-    setVersion(event.target.value);
+    const newVersionName = event.target.value;
+    window.location.href = `/documentations/${projectSlug}/${pathname.split('/').pop()}?v=${newVersionName}`;
   };
 
   return (
@@ -87,7 +67,7 @@ export default function SideNavBar() {
         </Typography>
         <FormControl fullWidth size="small">
           <Select
-            value={version}
+            value={currentVersion?.version || ''}
             onChange={handleVersionChange}
             sx={{ 
               bgcolor: 'white', 
@@ -99,66 +79,79 @@ export default function SideNavBar() {
               '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: 'primary.main' }
             }}
           >
-            <MenuItem value="2.4.0">v2.4.0 (Latest)</MenuItem>
-            <MenuItem value="2.3.1">v2.3.1</MenuItem>
-            <MenuItem value="1.0.0">v1.0.0 (Legacy)</MenuItem>
+            {allVersions.map((v, index) => (
+              <MenuItem key={v.id} value={v.version}>
+                v{v.version} {index === 0 ? '(Latest)' : ''}
+              </MenuItem>
+            ))}
           </Select>
         </FormControl>
       </Box>
 
       {/* Navigation Sections */}
       <Box sx={{ flexGrow: 1 }}>
-        {documentationSections.map((section) => (
-          <Box key={section.title} sx={{ mb: 3 }}>
+        {structure.map((section) => (
+          <Box key={section.id} sx={{ mb: 4 }}>
             <Typography 
               variant="overline" 
               sx={{ 
-                color: 'text.secondary', 
+                color: '#64748b', 
                 fontWeight: 800, 
-                fontSize: '10.5px', 
-                letterSpacing: '0.08em', 
+                fontSize: '11px', 
+                letterSpacing: '0.1em', 
                 px: 2,
-                mb: 0.5,
-                display: 'block'
+                mb: 1.5,
+                display: 'block',
+                textTransform: 'uppercase'
               }}
             >
               {section.title}
             </Typography>
             <List sx={{ px: 0, py: 0 }}>
-              {section.items.map((item) => {
-                const isActive = pathname === item.href;
+              {section.pageVersions?.map((page: any) => {
+                const href = `/documentations/${projectSlug}/${page.slug}${currentVersion?.version ? `?v=${currentVersion.version}` : ''}`;
+                const isActive = pathname === `/documentations/${projectSlug}/${page.slug}`;
+                
                 return (
-                  <ListItem key={item.text} disablePadding sx={{ mb: 0.1 }}>
+                  <ListItem key={page.id} disablePadding sx={{ mb: 0.5 }}>
                     <ListItemButton 
                       component={NextLink} 
-                      href={item.href}
+                      href={href}
                       sx={{ 
-                        borderRadius: 1.5,
-                        py: 0.6,
-                        px: 1.5,
-                        bgcolor: isActive ? 'primary.main' : 'transparent',
-                        color: isActive ? 'white' : 'text.secondary',
-                        borderLeft: isActive ? '3px solid' : 'none',
-                        borderColor: isActive ? 'white' : 'transparent',
+                        borderRadius: '10px',
+                        py: 1,
+                        mx: 1,
+                        px: 2,
+                        bgcolor: isActive ? 'rgba(37, 99, 235, 0.08)' : 'transparent',
+                        color: isActive ? 'primary.main' : '#475569',
                         '&:hover': { 
-                          bgcolor: isActive ? 'primary.main' : 'grey.100',
-                          color: isActive ? 'white' : 'text.primary'
+                          bgcolor: isActive ? 'rgba(37, 99, 235, 0.12)' : 'rgba(0, 0, 0, 0.03)',
+                          color: isActive ? 'primary.main' : '#0f172a'
                         },
-                        transition: 'all 0.2s ease'
+                        transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                        position: 'relative',
+                        '&::before': isActive ? {
+                          content: '""',
+                          position: 'absolute',
+                          left: 0,
+                          top: '20%',
+                          height: '60%',
+                          width: '3px',
+                          bgcolor: 'primary.main',
+                          borderRadius: '0 4px 4px 0'
+                        } : {}
                       }}
                     >
-                      <ListItemIcon sx={{ minWidth: 30, color: 'inherit' }}>
-                        <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>{item.icon}</span>
-                      </ListItemIcon>
                       <ListItemText 
                         primary={
                           <Typography 
                             sx={{ 
-                              fontSize: '13px', 
+                              fontSize: '14px', 
                               fontWeight: isActive ? 700 : 500,
+                              letterSpacing: isActive ? '-0.01em' : '0'
                             }}
                           >
-                            {item.text}
+                            {page.title}
                           </Typography>
                         } 
                       />

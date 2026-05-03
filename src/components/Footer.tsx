@@ -18,7 +18,7 @@ export default function Footer() {
           <Grid size={{ xs: 12, md: 3 }}>
             <Stack spacing={2}>
               <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'primary.main', fontSize: '1.25rem' }}>
-                DocsHub
+                DOCS HUB
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
                 The unified reference for developers. Precise, clean, and comprehensive technical knowledge at your fingertips.
@@ -68,7 +68,7 @@ export default function Footer() {
 
         <Box sx={{ mt: 6, pt: 4, borderTop: '1px solid', borderColor: 'grey.200', display: 'flex', flexDirection: { xs: 'column', md: 'row' }, justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
           <Typography variant="caption" color="text.secondary">
-            © 2024 DocsHub Platform. All rights reserved.
+            © {new Date().getFullYear()}  DOCS HUB Platform. All rights reserved.
           </Typography>
           <Stack direction="row" spacing={2}>
             {['public', 'forum', 'code'].map((icon) => (

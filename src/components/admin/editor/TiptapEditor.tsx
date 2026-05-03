@@ -2,7 +2,7 @@
 
 import { useEditor, EditorContent, Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import ImageResize from 'tiptap-extension-resize-image';
+import { ResizableImage } from './extensions/ResizableImage';
 import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
 import { TableHeader } from '@tiptap/extension-table-header';
@@ -146,6 +146,28 @@ const MenuBar = ({
     { icon: 'terminal', action: () => editor.chain().focus().toggleCodeBlock().run(), active: editor.isActive('codeBlock'), tooltip: 'Code Block' },
     { icon: 'format_quote', action: () => editor.chain().focus().toggleBlockquote().run(), active: editor.isActive('blockquote'), tooltip: 'Blockquote' },
     { icon: 'horizontal_rule', action: () => editor.chain().focus().setHorizontalRule().run(), tooltip: 'Horizontal Rule' },
+    { divider: true },
+    { 
+      icon: 'format_align_left', 
+      action: () => editor.chain().focus().updateAttributes('image', { imageAlign: 'left' }).run(), 
+      active: editor.isActive('image', { imageAlign: 'left' }), 
+      disabled: !editor.isActive('image'),
+      tooltip: 'Image Align Left' 
+    },
+    { 
+      icon: 'format_align_center', 
+      action: () => editor.chain().focus().updateAttributes('image', { imageAlign: 'center' }).run(), 
+      active: editor.isActive('image', { imageAlign: 'center' }), 
+      disabled: !editor.isActive('image'),
+      tooltip: 'Image Align Center' 
+    },
+    { 
+      icon: 'format_align_right', 
+      action: () => editor.chain().focus().updateAttributes('image', { imageAlign: 'right' }).run(), 
+      active: editor.isActive('image', { imageAlign: 'right' }), 
+      disabled: !editor.isActive('image'),
+      tooltip: 'Image Align Right' 
+    },
   ];
 
   return (
@@ -295,10 +317,13 @@ const MenuBar = ({
 };
 
 interface TiptapEditorProps {
+  content?: string;
+  onChange?: (content: string) => void;
   isPreview?: boolean;
+  readOnly?: boolean;
 }
 
-export default function TiptapEditor({ isPreview }: TiptapEditorProps) {
+export default function TiptapEditor({ content, onChange, isPreview, readOnly }: TiptapEditorProps) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [isLinkModalOpen, setIsLinkModalOpen] = React.useState(false);
   const [isImageModalOpen, setIsImageModalOpen] = React.useState(false);
@@ -306,7 +331,9 @@ export default function TiptapEditor({ isPreview }: TiptapEditorProps) {
 
   const extensions = React.useMemo(() => [
     StarterKit,
-    ImageResize,
+    ResizableImage.configure({
+      allowBase64: true,
+    }),
     Table.configure({ resizable: true }),
     TableRow,
     TableHeader,
@@ -322,8 +349,11 @@ export default function TiptapEditor({ isPreview }: TiptapEditorProps) {
   const editor = useEditor({
     extensions,
     immediatelyRender: false,
-    editable: !isPreview,
-    content: '',
+    editable: !isPreview && !readOnly,
+    content: content || '',
+    onUpdate: ({ editor }) => {
+      onChange?.(editor.getHTML());
+    },
     editorProps: {
       attributes: {
         class: 'prose prose-slate max-w-none focus:outline-none',
@@ -343,12 +373,19 @@ export default function TiptapEditor({ isPreview }: TiptapEditorProps) {
     }
   }, [editor]);
 
-  // Update editable state when isPreview changes
+  // Update content from props if changed externally
+  React.useEffect(() => {
+    if (editor && content !== undefined && content !== editor.getHTML()) {
+      editor.commands.setContent(content);
+    }
+  }, [content, editor]);
+
+  // Update editable state when isPreview or readOnly changes
   React.useEffect(() => {
     if (editor) {
-      editor.setEditable(!isPreview);
+      editor.setEditable(!isPreview && !readOnly);
     }
-  }, [isPreview, editor]);
+  }, [isPreview, readOnly, editor]);
 
   return (
     <Box
@@ -361,7 +398,7 @@ export default function TiptapEditor({ isPreview }: TiptapEditorProps) {
         position: 'relative',
       }}
     >
-      {!isPreview && (
+      {!isPreview && !readOnly && (
         <MenuBar 
           editor={editor} 
           onOpenLinkModal={() => setIsLinkModalOpen(true)}
